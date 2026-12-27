@@ -1,0 +1,63 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Granma Baseball V5</title><style>*{box-sizing:border-box}body{margin:0;background:#0b1933;color:white;font:16px system-ui;text-align:center;padding:12px 0 25px}h2{margin:8px}#score{margin:8px;line-height:1.6}canvas{width:min(96vw,600px);display:block;margin:auto;border:3px solid white;border-radius:14px;touch-action:manipulation}#msg{color:#ffda64;min-height:52px;padding:9px}button{border:2px solid white;border-radius:10px;background:#b52d43;color:white;padding:12px 15px;font-weight:bold;font-size:17px;margin:4px}#bat{background:#267044}#log{color:#a9c8ed;padding:8px}small{color:#a9c8ed}</style></head><body><h2>🐎 GRANMA BASEBALL V5 ⚾</h2><div id="score"></div><canvas id="field" width="600" height="600"></canvas><div id="msg"></div><button id="pitch">⚾ LANZAR</button><button id="bat">🏏 BATEAR</button><button id="reset">Reiniciar</button><div id="log"></div><small>Prototipo 2D · Movimiento y jugadas a las bases</small><script>
+const c=document.getElementById('field'),g=c.getContext('2d');
+const B=[{x:300,y:520},{x:480,y:320},{x:300,y:120},{x:120,y:320},{x:300,y:520}];
+const names=['Yulieski Remón #12','Yordan Rivas #3','Darian Palma #10','Osvaldo Abreu #52','Alfredo Despaigne #54','Gumercindo Cisneros #26','Alexquemer Sánchez #19','Alexei Ricardo #92'];
+const defs=[[120,320,'3B'],[480,320,'1B'],[250,260,'SS'],[350,260,'2B'],[130,150,'LF'],[300,65,'CF'],[470,150,'RF'],[300,340,'P'],[300,550,'C']];
+let defenders,runners,ball,batter,runs,hits,outs,balls,strikes,inning,phase,pitchData,play,last=0;
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const rand=(a,b)=>a+Math.random()*(b-a);
+function say(t){document.getElementById('msg').textContent=t}
+function score(){document.getElementById('score').textContent=`Carreras ${runs} · Hits ${hits} · Outs ${outs} | Entrada ${inning} · B ${balls} S ${strikes}`;document.getElementById('log').textContent='Bateador: '+names[batter%names.length]}
+function move(a,b,s,dt){let d=distance(a,b);if(d<=s*dt){a.x=b.x;a.y=b.y;return true}a.x+=(b.x-a.x)*s*dt/d;a.y+=(b.y-a.y)*s*dt/d;return false}
+function reset(){defenders=defs.map(([x,y,n])=>({x,y,ox:x,oy:y,n}));runners=[];ball=null;batter=runs=hits=outs=balls=strikes=0;inning=1;phase='ready';pitchData=play=null;say('Pulsa LANZAR y después BATEAR');draw()}
+function restore(){defenders.forEach(d=>{d.x=d.ox;d.y=d.oy})}
+function finish(t,change=false){if(change){batter++;balls=strikes=0}if(outs>=3){outs=0;inning++;runners=[];balls=strikes=0;t+=' · ¡TRES OUTS! Entrada '+inning}ball=null;play=null;pitchData=null;restore();phase='ready';say(t)}
+function strike(t){strikes++;if(strikes===3){outs++;finish('¡STRIKEOUT! '+t,true)}else finish(t+' · Strike '+strikes)}
+function walk(){let map=new Map(runners.map(r=>[r.base,r]));if(map.has(1)){if(map.has(2)){if(map.has(3)){runs++;runners=runners.filter(r=>r!==map.get(3))}map.get(2).base=3}map.get(1).base=2}runners.push({x:B[1].x,y:B[1].y,base:1});runners.forEach(r=>Object.assign(r,B[r.base]));finish('¡BASE POR BOLAS!',true)}
+function pitch(){if(phase!=='ready')return;restore();phase='pitch';pitchData={t:0,d:1.25,zone:Math.random()<.8};ball={...B[0],x:300,y:340};say('¡Lanzamiento! Espera y pulsa BATEAR')}
+function bat(){if(phase!=='pitch')return;let f=pitchData.t/pitchData.d;if(f<.55){say('Muy temprano. Espera la pelota');return}if(!pitchData.zone){say('Lanzamiento fuera de zona. Espera la decisión');return}let timing=Math.abs(f-.88);if(timing>.22){strike('Swing fallido');return}let roll=Math.random();if(roll<.13){if(strikes<2)strike('¡FOUL!');else finish('¡FOUL! Sigue con dos strikes');return}
+let type=roll<.56?'ground':'fly', side=rand(-1,1), depth=type==='ground'?rand(175,300):rand(25,155), spread=depth*(type==='ground'?.85:.9);
+let target={x:Math.max(55,Math.min(545,300+side*spread)),y:depth};
+let homer=type==='fly'&&depth<55&&Math.abs(side)<.8&&timing<.11&&Math.random()<.35;
+let defender=defenders.filter(d=>d.n!=='C').reduce((a,b)=>distance(b,target)<distance(a,target)?b:a);
+play={type,target,defender,homer,t:0,flight:type==='ground'?.65:1.45,origin:{...ball},caught:false};
+phase='flight';say(type==='ground'?'¡ROLETazo!':'¡Elevado a los jardines!')}
+function setupRunners(homer=false){
+let old=[...runners],adv=[];
+if(homer){old.forEach(r=>adv.push({r,next:r.base+1,end:4,done:false,out:false}));let r={...B[0],base:0};runners.push(r);adv.push({r,next:1,end:4,done:false,out:false});return adv}
+let chain=true;
+for(let i=1;i<=3;i++){let r=old.find(r=>r.base===i);if(!r){chain=false;continue}if(chain)adv.push({r,next:i+1,end:i+1,done:false,out:false})}
+let end=1;if(old.length===0&&play.type==='fly'&&play.target.y<95)end=play.target.y<55?3:2;
+let r={...B[0],base:0};runners.push(r);adv.push({r,next:1,end,done:false,out:false});return adv}
+function beginPlay(){phase='play';play.adv=setupRunners(play.homer);play.t=0;
+if(play.homer){play.state='homer';ball=null;say('¡¡JONRÓN DE GRANMA!!');return}
+play.lead=play.adv.reduce((a,b)=>a.end>b.end?a:b);
+play.throwBase=play.lead.end;play.receiver=defenders.find(d=>d.n===({1:'1B',2:'2B',3:'3B',4:'C'}[play.throwBase]));
+play.state='retrieve';say('¡La pelota cae! ¡Los corredores avanzan!')}
+function moveRunners(dt){for(let a of play.adv){if(a.done||a.out)continue;if(move(a.r,B[a.next],160,dt)){if(a.next===4||a.next===a.end){a.done=true;a.arrival=play.t}else a.next++}}}
+function resolve(){let p=play,lead=p.lead;let out=p.throwTime+0.025<lead.arrival;
+if(out){lead.out=true;outs++;runners=runners.filter(r=>r!==lead.r)}
+let br=p.adv.find(a=>a.end===p.adv[p.adv.length-1].end&&a===p.adv[p.adv.length-1]);
+if(!br.out)hits++;
+for(let a of p.adv){if(a.out)continue;if(a.end===4){runs++;runners=runners.filter(r=>r!==a.r)}else{a.r.base=a.end;Object.assign(a.r,B[a.end])}}
+let label=['','primera','segunda','tercera','home'][p.throwBase];
+let text=out?'¡OUT en '+label+'!':p.adv[p.adv.length-1].end===3?'¡TRIPLE!':p.adv[p.adv.length-1].end===2?'¡DOBLE!':'¡SAFE! SENCILLO';
+finish(text,true)}
+function tick(dt){
+if(phase==='pitch'){pitchData.t+=dt;let f=Math.min(1,pitchData.t/pitchData.d);ball.x=300+(pitchData.zone?0:75)*f;ball.y=340+180*f;if(f>=1){if(pitchData.zone)strike('Lanzamiento sin batear');else{balls++;if(balls===4)walk();else finish('¡BOLA!')}}}
+else if(phase==='flight'){let p=play;p.t+=dt;let f=Math.min(1,p.t/p.flight);ball.x=p.origin.x+(p.target.x-p.origin.x)*f;ball.y=p.origin.y+(p.target.y-p.origin.y)*f;
+if(!p.homer)move(p.defender,p.target,p.type==='fly'?155:125,dt);
+if(f>=1){if(!p.homer&&p.type==='fly'&&distance(p.defender,p.target)<12){outs++;finish('¡ATRAPADA DE AIRE! OUT',true)}else beginPlay()}}
+else if(phase==='play'){let p=play;p.t+=dt;moveRunners(dt);
+if(p.state==='homer'){if(p.adv.every(a=>a.done)){runs+=p.adv.length;hits++;runners=[];finish('¡¡JONRÓN DE GRANMA!! '+p.adv.length+' carrera(s)',true)}return}
+if(p.lead.done&&p.lead.arrival===undefined)p.lead.arrival=p.t;
+if(p.state==='retrieve'){if(move(p.defender,p.target,150,dt)){p.state='throw';p.start={...p.target};p.throwElapsed=0;p.throwDuration=distance(p.target,B[p.throwBase])/420+.12;say('¡Recoge y tira a '+['','primera','segunda','tercera','home'][p.throwBase]+'!')}}
+else if(p.state==='throw'){p.throwElapsed+=dt;let f=Math.min(1,p.throwElapsed/p.throwDuration);ball.x=p.start.x+(B[p.throwBase].x-p.start.x)*f;ball.y=p.start.y+(B[p.throwBase].y-p.start.y)*f;move(p.receiver,B[p.throwBase],200,dt);if(f>=1&&distance(p.receiver,B[p.throwBase])<2){p.throwTime=p.t;p.state='waiting';ball=null;say('¡La pelota llegó!')}}
+if(p.state==='waiting'&&p.lead.done&&p.adv.every(a=>a.done||a.out))resolve()}}
+function draw(){g.fillStyle='#386e3c';g.fillRect(0,0,600,600);g.fillStyle='#a47a51';g.beginPath();B.slice(0,4).forEach((b,i)=>i?g.lineTo(b.x,b.y):g.moveTo(b.x,b.y));g.closePath();g.fill();g.strokeStyle='white';g.lineWidth=4;g.stroke();B.slice(0,4).forEach(b=>{g.fillStyle='white';g.fillRect(b.x-9,b.y-9,18,18)});
+defenders.forEach(d=>{g.fillStyle=d===play?.defender?'#ffe07a':'#4277da';g.beginPath();g.arc(d.x,d.y,10,0,Math.PI*2);g.fill();g.fillStyle='white';g.font='14px system-ui';g.fillText(d.n,d.x-10,d.y-17)});
+runners.forEach(r=>{g.fillStyle='#ef4453';g.beginPath();g.arc(r.x,r.y,11,0,Math.PI*2);g.fill()});
+if(ball){g.fillStyle='white';g.beginPath();g.arc(ball.x,ball.y,7,0,Math.PI*2);g.fill();g.strokeStyle='#b52d43';g.lineWidth=2;g.stroke()}score()}
+function frame(t){let dt=last?Math.min(.04,(t-last)/1000):0;last=t;tick(dt);draw();requestAnimationFrame(frame)}
+document.getElementById('pitch').onclick=pitch;document.getElementById('bat').onclick=bat;document.getElementById('reset').onclick=reset;reset();requestAnimationFrame(frame);
+</script></body></html>
