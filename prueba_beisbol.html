@@ -2,69 +2,229 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Alazanes de Granma</title>
 <style>
-body{background:#10213b;color:white;text-align:center;font-family:Arial;margin:15px}
-h1{color:gold}
-#terreno{position:relative;background:#367c30;height:420px;border:4px solid white;border-radius:30px;overflow:hidden}
-#pitcher,#batter{position:absolute;width:80%;left:10%;object-fit:contain}
-#pitcher{top:10px;height:160px}
-#batter{bottom:10px;height:170px}
-#pelota{position:absolute;top:160px;left:50%;font-size:30px;display:none;z-index:10}
-button{background:gold;color:#10213b;border:0;padding:18px;font-size:20px;border-radius:15px;margin:5px;font-weight:bold}
+*{box-sizing:border-box}
+body{margin:0;background:#101d38;color:white;
+font-family:Arial;text-align:center;padding:12px}
+h1{color:gold;margin:8px 0}
+h2{font-size:17px;color:#ffdb65}
+#marcador{background:#071326;padding:12px;
+border:2px solid gold;border-radius:12px}
+#datos{font-size:19px;margin:10px 0}
+#terreno{height:390px;position:relative;
+overflow:hidden;border-radius:15px;
+background:linear-gradient(#388b45 0 48%,#b77b40 49% 70%,#438e48 71%)}
+.jugador{position:absolute;width:145px;
+height:150px;object-fit:contain}
+#pitcher{top:5px;left:50%;transform:translateX(-50%)}
+#batter{bottom:5px;left:50%;transform:translateX(-50%)}
+#pelota{position:absolute;top:140px;left:48%;
+font-size:24px;display:none;z-index:5}
+.base{position:absolute;width:25px;height:25px;
+background:white;transform:rotate(45deg)}
+#b1{right:20%;top:55%}
+#b2{left:47%;top:43%}
+#b3{left:20%;top:55%}
+.ocupada{background:gold;box-shadow:0 0 12px gold}
+button{background:gold;color:#101d38;border:0;
+border-radius:10px;padding:15px;margin:5px;
+font-weight:bold;font-size:16px}
 button:disabled{opacity:.4}
+#mensaje{min-height:45px;color:#ffe17a;font-size:18px}
 </style>
 </head>
 <body>
+
 <h1>🐎 ALAZANES DE GRANMA</h1>
 <h2>PRUEBA DE BÉISBOL 2.0</h2>
-<p id="contador">LANZAMIENTOS: 0 | CONTACTOS: 0</p>
-<div id="terreno">
-<img id="pitcher" src="p0.webp" alt="Alexei Ricardo #92">
-<img id="batter" src="p1.webp" alt="Alfredo Despaigne #54">
-<div id="pelota">⚾</div>
+
+<div id="marcador">
+<h2>GRANMA 🆚 RIVAL</h2>
+<div id="datos">CARRERAS 0 - 0</div>
+<div id="cuenta">Bolas 0 | Strikes 0 | Outs 0</div>
 </div>
-<h3 id="mensaje">¡Alexei Ricardo frente a Despaigne!</h3>
-<button id="lanzar" onclick="lanzar()">LANZAR</button>
-<button id="batear" onclick="batear()" disabled>BATEAR</button>
+
+<p id="mensaje">¡Bienvenidos al Mártires de Barbados!</p>
+
+<div id="terreno">
+<img id="pitcher" class="jugador" src="p0.webp">
+<img id="batter" class="jugador" src="p1.webp">
+<div id="pelota">⚾</div>
+<div id="b1" class="base"></div>
+<div id="b2" class="base"></div>
+<div id="b3" class="base"></div>
+</div>
+
+<p id="jugador">Alexei Ricardo frente a Despaigne</p>
+
+<button id="lanzar" onclick="lanzar()">⚾ LANZAR</button>
+<button id="batear" onclick="batear()" disabled>🏏 BATEAR</button>
+<button onclick="activarAudio()">🔊 AUDIO</button>
 <button onclick="location.reload()">REINICIAR</button>
+
 <script>
-let lanzamientos=0,contactos=0,tiempo=0,inicio=0,activo=false,animacion;
-const pelota=document.getElementById('pelota');
+let bolas=0,strikes=0,outs=0,carreras=0;
+let bases=0,activo=false,tiempo=0;
+let animacion,inicio,audio=false;
+
+const pelota=document.getElementById("pelota");
+const mensaje=document.getElementById("mensaje");
+const btnL=document.getElementById("lanzar");
+const btnB=document.getElementById("batear");
+
+function narrar(texto){
+ mensaje.textContent=texto;
+ if(audio && "speechSynthesis" in window){
+  speechSynthesis.cancel();
+  let voz=new SpeechSynthesisUtterance(texto);
+  voz.lang="es-US";
+  voz.rate=1.05;
+  voz.pitch=1;
+  speechSynthesis.speak(voz);
+ }
+}
+
+function activarAudio(){
+ audio=!audio;
+ narrar(audio?
+ "¡Comienza la transmisión de los Alazanes de Granma!":
+ "Narración desactivada");
+}
+
+function actualizar(){
+ document.getElementById("datos").textContent=
+ "CARRERAS "+carreras+" - 0";
+ document.getElementById("cuenta").textContent=
+ "Bolas "+bolas+" | Strikes "+strikes+" | Outs "+outs;
+
+ for(let i=1;i<=3;i++){
+ document.getElementById("b"+i).classList.toggle(
+ "ocupada",bases>=i);
+ }
+}
+
 function lanzar(){
-if(activo)return;
-activo=true;tiempo=0;lanzamientos++;
-document.getElementById('contador').textContent=`LANZAMIENTOS: ${lanzamientos} | CONTACTOS: ${contactos}`;
-document.getElementById('lanzar').disabled=true;
-document.getElementById('batear').disabled=false;
-document.getElementById('mensaje').textContent='¡Viene el lanzamiento!';
-pelota.style.display='block';
-inicio=performance.now();
-animacion=requestAnimationFrame(mover);
+ if(activo)return;
+ activo=true;
+ tiempo=0;
+ btnL.disabled=true;
+ btnB.disabled=false;
+ pelota.style.display="block";
+ inicio=performance.now();
+ narrar("¡Lanzamiento de Alexei Ricardo!");
+ animacion=requestAnimationFrame(mover);
 }
+
 function mover(ahora){
-if(!activo)return;
-tiempo=(ahora-inicio)/1000;
-pelota.style.top=(160+tiempo*200)+'px';
-if(tiempo>1.1){terminar('¡Strike!');return}
-animacion=requestAnimationFrame(mover);
+ if(!activo)return;
+ tiempo=(ahora-inicio)/1000;
+ pelota.style.top=(140+tiempo*250)+"px";
+
+ if(tiempo>=.95){
+  terminarLanzamiento();
+  return;
+ }
+ animacion=requestAnimationFrame(mover);
 }
+
+function terminarLanzamiento(){
+ activo=false;
+ pelota.style.display="none";
+ btnL.disabled=false;
+ btnB.disabled=true;
+}
+
+function lanzarLibre(){
+ terminarLanzamiento();
+ let esStrike=Math.random()<.55;
+
+ if(esStrike){
+  strikes++;
+  narrar("¡Strike cantado!");
+ }else{
+  bolas++;
+  narrar("¡Bola mala!");
+ }
+ revisarCuenta();
+}
+
 function batear(){
-if(!activo)return;
-if(tiempo>.55&&tiempo<1){
-contactos++;
-terminar('¡Conectó Despaigne! ⚾');
-}else{terminar('¡Swing fallido!');}
-document.getElementById('contador').textContent=`LANZAMIENTOS: ${lanzamientos} | CONTACTOS: ${contactos}`;
+ if(!activo)return;
+ terminarLanzamiento();
+
+ if(tiempo<.48 || tiempo>.95){
+  strikes++;
+  narrar("¡Swing y falló!");
+  revisarCuenta();
+  return;
+ }
+
+ let suerte=Math.random();
+
+ if(suerte<.12){
+  narrar("¡Conexión de foul!");
+  if(strikes<2)strikes++;
+ }else if(suerte<.45){
+  strikes++;
+  narrar("¡Pelotazo atrapado! ¡Out!");
+  outs++;
+  strikes=0;
+  bolas=0;
+ }else if(suerte<.75){
+  narrar("¡Buen batazo! ¡Imparable al jardín!");
+  avanzar(1);
+ }else if(suerte<.93){
+  narrar("¡Línea profunda! ¡Doble!");
+  avanzar(2);
+ }else{
+  narrar("¡Se va, se va, se fue! ¡Jonrón de Granma!");
+  avanzar(4);
+ }
+ actualizar();
 }
-function terminar(texto){
-activo=false;cancelAnimationFrame(animacion);
-pelota.style.display='none';
-document.getElementById('mensaje').textContent=texto;
-document.getElementById('lanzar').disabled=false;
-document.getElementById('batear').disabled=true;
+
+function avanzar(n){
+ bases+=n;
+ if(bases>3){
+  carreras+=Math.floor(bases/4);
+  bases=bases%4;
+ }
+ bolas=0;
+ strikes=0;
 }
+
+function revisarCuenta(){
+ if(strikes>=3){
+  outs++;
+  strikes=0;
+  bolas=0;
+  narrar("¡Ponchado!");
+ }
+ if(bolas>=4){
+  narrar("¡Base por bolas!");
+  avanzar(1);
+ }
+ if(outs>=3){
+  narrar("¡Tres outs! Fin de la prueba.");
+  outs=0;
+  bases=0;
+ }
+ actualizar();
+}
+
+const moverOriginal=mover;
+mover=function(ahora){
+ if(!activo)return;
+ tiempo=(ahora-inicio)/1000;
+ pelota.style.top=(140+tiempo*250)+"px";
+ if(tiempo>=.95){
+  lanzarLibre();
+  return;
+ }
+ animacion=requestAnimationFrame(mover);
+};
 </script>
 </body>
 </html>
