@@ -1,5 +1,123 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Alazanes de Granma | Jonrón</title><style>
-*{box-sizing:border-box}body{margin:0;background:#071b45;color:white;font:16px system-ui;text-align:center}main{max-width:650px;margin:auto;padding:12px}h1{margin:8px;color:#fff;font-size:25px}header{background:#b40d22;padding:10px;border-radius:14px;border:2px solid white}.score{display:flex;justify-content:space-around;font-weight:800;font-size:23px;margin:10px 0}.field{position:relative;background:#14316c;border:3px solid #fff;border-radius:15px;overflow:hidden}.field img{width:100%;height:min(52vh,460px);object-fit:contain;display:block;background:linear-gradient(#082358,#1b4385)}.tag{position:absolute;bottom:0;left:0;right:0;background:#071b45df;padding:8px;font-weight:bold}.meter{height:26px;background:linear-gradient(90deg,#a51627 0 25%,#ffc83b 25% 39%,#23be5c 39% 61%,#ffc83b 61% 75%,#a51627 75%);border:2px solid white;position:relative;margin:16px 0;border-radius:7px}.needle{position:absolute;width:5px;height:32px;background:white;top:-5px;left:0;box-shadow:0 0 5px black}button{background:#e01d34;color:white;border:2px solid white;border-radius:12px;padding:13px 18px;font-weight:800;font-size:18px;cursor:pointer;touch-action:manipulation}button:active{transform:scale(.97)}#hit{width:100%}#message{min-height:55px;padding:12px 4px;font-size:18px;font-weight:bold}.small{font-size:13px;opacity:.9}select{background:#12336c;color:white;padding:8px;border-radius:8px} .bases{letter-spacing:4px;color:#ffd54a}
-</style><main><header><div class="small">ESTADIO MÁRTIRES DE BARBADOS</div><h1>🐴 ALAZANES DE GRANMA</h1><div>¡CAMINO AL JONRÓN!</div></header><div class="score"><span>🏠 GRANMA <b id="score">0</b></span><span>INNING <b id="inning">1</b>/3</span></div><div>Outs: <b id="outs">0</b>/3 · <span class="bases" id="bases">◇ ◇ ◇</span></div><div class="field"><img id="player" src="p0.webp" alt="Jugador de Granma"><div class="tag" id="name">Darian Palma #10</div></div><div id="message">¡Prepara el bate y detén el marcador en la zona verde!</div><div class="meter" id="meter"><div class="needle" id="needle"></div></div><button id="hit">⚾ ¡BATEAR!</button><p class="small">Verde: jonrón · Amarillo: hit · Rojo: out</p><button id="restart" hidden>🔄 JUGAR OTRA VEZ</button><p class="small">Juego de aficionados · Prototipo independiente</p></main><script>
-const players=[['Darian Palma',10],['Yordan Rivas',3],['Leonardo Alarcón',23],['Alexquemer Sánchez',19],['Alfredo Despaigne',54],['Guillermo Avilés',21],['Gumercindo Cisneros',26],['Yulieski Remón',12],['Osvaldo Abreu',52],['Alexei Ricardo',92]];let score=0,outs=0,inning=1,bases=0,turn=0,running=true,locked=false,start=performance.now();const $=id=>document.getElementById(id);function render(){ $('score').textContent=score;$('outs').textContent=outs;$('inning').textContent=inning;$('bases').textContent=[1,2,4].map(x=>bases&x?'◆':'◇').join(' ');$('player').src='p'+turn+'.webp';$('name').textContent=players[turn][0]+' #'+players[turn][1];}function frame(t){if(running){let v=((t-start)%1600)/1600;let x=(1-Math.abs(2*v-1))*100;$('needle').style.left=`calc(${x}% - 2px)`;}requestAnimationFrame(frame)}requestAnimationFrame(frame);$('hit').onclick=()=>{if(!running||locked)return;locked=true;let t=performance.now(),v=((t-start)%1600)/1600,x=(1-Math.abs(2*v-1))*100;if(x>=39&&x<=61){let runs=1+((bases&1)?1:0)+((bases&2)?1:0)+((bases&4)?1:0);score+=runs;bases=0;$('message').textContent='🔥 ¡JONRÓN! '+runs+' carrera'+(runs>1?'s':'')+' para Granma!'}else if(x>=25&&x<=75){let runs=(bases&4)?1:0;score+=runs;bases=((bases<<1)|1)&7;$('message').textContent='👏 ¡Imparable! '+(runs?'Entra una carrera.':'Corredor a primera.')}else{outs++;$('message').textContent='¡Out! ¡Arriba los Alazanes!';if(outs===3){outs=0;bases=0;inning++;if(inning>3){running=false;$('message').textContent='🏆 ¡Juego terminado! Granma '+score+' carreras.';$('hit').hidden=true;$('restart').hidden=false}else $('message').textContent='¡Comienza el inning '+inning+'!'}}turn=(turn+1)%players.length;render();setTimeout(()=>{locked=false},350)};$('restart').onclick=()=>{score=outs=bases=turn=0;inning=1;running=true;locked=false;start=performance.now();$('hit').hidden=false;$('restart').hidden=true;$('message').textContent='¡Vamos por otra victoria!';render()};
-</script></html>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alazanes de Granma</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#071a36;color:white;font-family:system-ui;text-align:center}
+h1{font-size:23px}
+#campo{position:relative;width:100%;max-width:600px;aspect-ratio:1;margin:auto;background:linear-gradient(#235b2e,#398b42);overflow:hidden;border:4px solid white;border-radius:12px}
+#terreno{position:absolute;width:55%;height:55%;left:22.5%;top:25%;transform:rotate(45deg);background:#ad7843;border:3px solid #e8d2a4}
+#jugador{position:absolute;width:35%;height:35%;object-fit:contain;bottom:2%;left:34%;transition:transform .15s;z-index:3}
+#pelota{position:absolute;width:15px;height:15px;border-radius:50%;background:white;display:none;z-index:4;box-shadow:0 0 3px #333}
+button{background:#c82236;color:white;border:2px solid white;border-radius:12px;padding:16px;font-size:19px;font-weight:bold;margin:6px}
+#mensaje{min-height:40px;color:#ffda65;font-size:20px}
+#marcador{font-size:22px}
+</style>
+</head>
+<body>
+<h1>🐎 ALAZANES DE GRANMA ⚾</h1>
+<div id="marcador">Carreras: 0 · Hits: 0</div>
+<div id="campo">
+<div id="terreno"></div>
+<img id="jugador" src="p0.webp">
+<div id="pelota"></div>
+</div>
+<div id="mensaje">¡Presiona LANZAR!</div>
+<button id="lanzar">⚾ LANZAR</button>
+<button id="batear">🏏 BATEAR</button>
+<button id="sonido">🔊 AUDIO</button>
+<script>
+let carreras=0,hits=0,fase=0,activa=false,audio=null;
+const $=id=>document.getElementById(id);
+
+function tono(frecuencia,duracion=.15){
+try{
+audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+audio.resume();
+let oscilador=audio.createOscillator();
+let volumen=audio.createGain();
+oscilador.frequency.value=frecuencia;
+volumen.gain.setValueAtTime(.25,audio.currentTime);
+volumen.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duracion);
+oscilador.connect(volumen);
+volumen.connect(audio.destination);
+oscilador.start();
+oscilador.stop(audio.currentTime+duracion);
+}catch(error){}
+}
+
+$('sonido').onclick=()=>{
+tono(600);
+$('mensaje').textContent='¡Audio activado!';
+};
+
+$('lanzar').onclick=()=>{
+if(activa)return;
+activa=true;
+fase=0;
+tono(300);
+$('mensaje').textContent='¡Viene el lanzamiento!';
+let pelota=$('pelota');
+pelota.style.display='block';
+let inicio=performance.now();
+
+function mover(ahora){
+if(!activa)return;
+fase=Math.min(1,(ahora-inicio)/1100);
+pelota.style.left=(48+fase*2)+'%';
+pelota.style.top=(8+fase*78)+'%';
+pelota.style.transform='scale('+(0.5+fase)+')';
+
+if(fase<1){
+requestAnimationFrame(mover);
+}else{
+activa=false;
+pelota.style.display='none';
+$('mensaje').textContent='¡Strike! Inténtalo otra vez.';
+tono(150);
+}
+}
+requestAnimationFrame(mover);
+};
+
+$('batear').onclick=()=>{
+tono(700);
+$('jugador').style.transform='rotate(-25deg) translateX(20%)';
+setTimeout(()=>$('jugador').style.transform='',250);
+
+if(!activa||fase<.55||fase>.98){
+$('mensaje').textContent='¡Abanica!';
+return;
+}
+
+activa=false;
+hits++;
+let jonron=Math.random()>.5;
+if(jonron)carreras++;
+
+$('marcador').textContent='Carreras: '+carreras+' · Hits: '+hits;
+$('mensaje').textContent=jonron?'¡¡JONRÓN DE GRANMA!! 🐎':'¡Conectó de hit!';
+tono(900,.4);
+
+let pelota=$('pelota');
+let inicio=performance.now();
+
+function volar(ahora){
+let distancia=Math.min(1,(ahora-inicio)/900);
+pelota.style.left=(50+distancia*30)+'%';
+pelota.style.top=(80-distancia*75)+'%';
+
+if(distancia<1){
+requestAnimationFrame(volar);
+}else{
+pelota.style.display='none';
+}
+}
+requestAnimationFrame(volar);
+};
+</script>
+</body>
+</html>
