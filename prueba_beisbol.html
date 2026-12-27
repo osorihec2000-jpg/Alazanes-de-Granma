@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alazanes de Granma</title>
+<style>
+body{background:#10213b;color:white;text-align:center;font-family:Arial;margin:15px}
+h1{color:gold}
+#terreno{position:relative;background:#367c30;height:420px;border:4px solid white;border-radius:30px;overflow:hidden}
+#pitcher,#batter{position:absolute;width:80%;left:10%;object-fit:contain}
+#pitcher{top:10px;height:160px}
+#batter{bottom:10px;height:170px}
+#pelota{position:absolute;top:160px;left:50%;font-size:30px;display:none;z-index:10}
+button{background:gold;color:#10213b;border:0;padding:18px;font-size:20px;border-radius:15px;margin:5px;font-weight:bold}
+button:disabled{opacity:.4}
+</style>
+</head>
+<body>
+<h1>🐎 ALAZANES DE GRANMA</h1>
+<h2>PRUEBA DE BÉISBOL 2.0</h2>
+<p id="contador">LANZAMIENTOS: 0 | CONTACTOS: 0</p>
+<div id="terreno">
+<img id="pitcher" src="p0.webp" alt="Alexei Ricardo #92">
+<img id="batter" src="p1.webp" alt="Alfredo Despaigne #54">
+<div id="pelota">⚾</div>
+</div>
+<h3 id="mensaje">¡Alexei Ricardo frente a Despaigne!</h3>
+<button id="lanzar" onclick="lanzar()">LANZAR</button>
+<button id="batear" onclick="batear()" disabled>BATEAR</button>
+<button onclick="location.reload()">REINICIAR</button>
+<script>
+let lanzamientos=0,contactos=0,tiempo=0,inicio=0,activo=false,animacion;
+const pelota=document.getElementById('pelota');
+function lanzar(){
+if(activo)return;
+activo=true;tiempo=0;lanzamientos++;
+document.getElementById('contador').textContent=`LANZAMIENTOS: ${lanzamientos} | CONTACTOS: ${contactos}`;
+document.getElementById('lanzar').disabled=true;
+document.getElementById('batear').disabled=false;
+document.getElementById('mensaje').textContent='¡Viene el lanzamiento!';
+pelota.style.display='block';
+inicio=performance.now();
+animacion=requestAnimationFrame(mover);
+}
+function mover(ahora){
+if(!activo)return;
+tiempo=(ahora-inicio)/1000;
+pelota.style.top=(160+tiempo*200)+'px';
+if(tiempo>1.1){terminar('¡Strike!');return}
+animacion=requestAnimationFrame(mover);
+}
+function batear(){
+if(!activo)return;
+if(tiempo>.55&&tiempo<1){
+contactos++;
+terminar('¡Conectó Despaigne! ⚾');
+}else{terminar('¡Swing fallido!');}
+document.getElementById('contador').textContent=`LANZAMIENTOS: ${lanzamientos} | CONTACTOS: ${contactos}`;
+}
+function terminar(texto){
+activo=false;cancelAnimationFrame(animacion);
+pelota.style.display='none';
+document.getElementById('mensaje').textContent=texto;
+document.getElementById('lanzar').disabled=false;
+document.getElementById('batear').disabled=true;
+}
+</script>
+</body>
+</html>
