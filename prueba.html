@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta name="viewport" content="width=device-width">
+<style>
+body {
+ background:#10213b;
+ color:white;
+ text-align:center;
+ font-family:Arial;
+ padding:20px;
+}
+h1 {color:gold;}
+#terreno {
+ position:relative;
+ background:green;
+ height:300px;
+ border:4px solid white;
+ border-radius:30px;
+ overflow:hidden;
+}
+#pelota {
+ position:absolute;
+ top:10px;
+ left:45%;
+ font-size:50px;
+}
+button {
+ background:gold;
+ padding:20px;
+ font-size:22px;
+ border:0;
+ border-radius:15px;
+ margin-top:20px;
+ width:100%;
+}
+</style>
+</head>
+<body>
+
+<h1>🐎 ALAZANES DE GRANMA</h1>
+<h2>PRUEBA DE MOVIMIENTO</h2>
+
+<div id="terreno">
+<div id="pelota">⚾</div>
+</div>
+
+<h2 id="estado">Esperando...</h2>
+
+<button onclick="mover()">MOVER PELOTA</button>
+
+<script>
+function mover(){
+ var p=document.getElementById("pelota");
+ var e=document.getElementById("estado");
+ var y=10;
+ p.style.top="10px";
+ e.innerText="MOVIENDO...";
+ var t=setInterval(function(){
+  y=y+2;
+  p.style.top=y+"px";
+  if(y>=230){
+   clearInterval(t);
+   e.innerText="¡FUNCIONÓ! 🐎";
+  }
+ },25);
+}
+</script>
+
+</body>
+</html>
