@@ -17,9 +17,9 @@
 #stadiumV42{max-width:550px;margin:8px auto;padding:8px;background:#26313c;border:3px solid #a6aeb6;border-radius:9px;box-shadow:0 4px 0 #101820;color:#f7f1dc;text-align:center;font-family:system-ui}#stadiumV42 .st42inner{background:repeating-linear-gradient(0deg,#07130f,#07130f 3px,#0b2017 4px);border:2px solid #53655b;padding:8px;min-height:105px}#stadiumV42 .st42head{display:flex;justify-content:space-between;align-items:center;color:#f5d16d;font-size:12px;font-weight:800;letter-spacing:1px}#stadiumV42 .st42body{display:flex;align-items:center;gap:10px;margin-top:6px}#stadiumV42 img{width:58px;height:58px;object-fit:cover;border:2px solid #d7b95d;border-radius:4px;background:#203b57}#stadiumV42 .st42name{flex:1;text-align:left;font-size:clamp(15px,4vw,21px);font-weight:900}#stadiumV42 .st42count{font-size:12px;line-height:1.7;text-align:left;white-space:nowrap}#stadiumV42 .st42count b{color:#f5d16d}#stadiumV42 .st42alert{font-size:clamp(20px,6vw,34px);font-weight:1000;color:#ffe06b;letter-spacing:2px;animation:st42flash .65s infinite alternate}@keyframes st42flash{from{opacity:.65;text-shadow:0 0 3px #ff7b24}to{opacity:1;text-shadow:0 0 16px #ffb82f}}#stadiumV42[hidden]{display:none}
 </style><section id="stadiumV42" aria-label="Pantalla gigante ilustrada del estadio"><div class="st42inner"><div class="st42head"><span>🐎 ALAZANES</span><span id="st42inning"></span><span>GRANMA</span></div><div id="st42content"></div></div></section><details id="mobileDuel"><summary>🎥 Vista de bateo y lanzador</summary><canvas id="duel" width="600" height="260" style="display:block;width:min(96vw,550px);margin:8px auto;border:3px solid #e8bc5b;border-radius:12px"></canvas></details><div id="replayWrap" style="position:relative;width:min(96vw,550px);margin:auto"><canvas id="field" width="600" height="600" style="width:100%;display:block"></canvas><canvas id="replayV40" width="600" height="600" style="display:none;position:absolute;inset:0;width:100%;pointer-events:none"></canvas><button id="skipV40" style="display:none;position:absolute;right:12px;bottom:12px;z-index:3;font-size:15px;padding:9px">⏭️ Saltar repetición</button></div><div id="msg" aria-live="polite"></div><div style="margin:8px auto;max-width:550px"><label for="pitchType">Tipo de lanzamiento: </label><select id="pitchType" style="font-size:16px;padding:6px"><option value="random">Variado</option><option value="fast">Recta rápida</option><option value="curve">Curva</option><option value="change">Cambio de velocidad</option></select><div id="pitchInfo" style="color:#ffda64;padding:5px"></div></div><details id="mobileAim"><summary>🎯 Ajustar pitcheo</summary><div id="aimPanel"><strong>🎯 CONTROL DE PITCHEO</strong><div id="aimGrid" aria-label="Zona de lanzamiento"><button data-aim="0" aria-label="Arriba izquierda">↖</button><button data-aim="1" aria-label="Arriba centro">↑</button><button data-aim="2" aria-label="Arriba derecha">↗</button><button data-aim="3" aria-label="Centro izquierda">←</button><button data-aim="4" aria-label="Centro">●</button><button data-aim="5" aria-label="Centro derecha">→</button><button data-aim="6" aria-label="Abajo izquierda">↙</button><button data-aim="7" aria-label="Abajo centro">↓</button><button data-aim="8" aria-label="Abajo derecha">↘</button></div><button id="outside">Fuera de zona</button><button id="autoAim">Automático</button><div><small id="aimInfo">Objetivo: centro</small></div></div></details><div><button id="pitch">⚾ LANZAR</button><button id="bat">🏏 BATEAR</button><button id="advance">🏃 AVANZAR</button><button id="steal">⚡ ROBAR BASE</button><button id="slide">💨 BARRIDA</button><button id="fielder" style="display:none">🧤 CAMBIAR DEFENSOR</button><button id="defmode" style="display:none">🧤 DEFENSA AUTO</button></div><div id="throws" style="display:none;gap:4px;flex-wrap:wrap"><button id="t1">1ª</button><button id="t2">2ª</button><button id="t3">3ª</button><button id="t4">HOME</button></div><div><button id="sound">🔇 SONIDO</button> <button id="narration">🎙️ NARRACIÓN: NO</button><button id="reset">Reiniciar</button></div><div id="log"></div><small>Prototipo visual 2D V40 · Rival simulado · *Mano no confirmada: derecha provisional</small><script>
 const c=document.getElementById('field'); let g=c.getContext('2d');
-const B=[{x:300,y:520},{x:480,y:320},{x:300,y:120},{x:120,y:320},{x:300,y:520}];
+const B=[{x:300,y:520},{x:480,y:320},{x:300,y:220},{x:120,y:320},{x:300,y:520}];
 const teams=['RIVAL','GRANMA'], names=[['Rival 1','Rival 2','Rival 3','Rival 4','Rival 5','Rival 6','Rival 7','Rival 8','Rival 9'],['Yulieski Remón #12','Yordan Rivas #3','Darian Palma #10','Osvaldo Abreu #52','Guillermo Avilés #21','Alfredo Despaigne #54','Gumercindo Cisneros #26','Alexquemer Sánchez #19','Leonardo Alarcón #23']];
-const defs=[[120,320,'3B'],[480,320,'1B'],[235,218,'SS'],[365,218,'2B'],[105,155,'LF'],[300,60,'CF'],[495,155,'RF'],[300,340,'P'],[300,550,'C']];
+const defs=[[120,320,'3B'],[480,320,'1B'],[235,260,'SS'],[365,260,'2B'],[105,155,'LF'],[300,60,'CF'],[495,155,'RF'],[300,340,'P'],[300,550,'C']];
 let selectedFielder=0,throwGlow=0,defCelebrate=0,defText="";let manualDefense=false,stealPlay=null;let defenders=[],runners=[],ball=null,inning,half,outs,balls,strikes,runs,hits,rbi,order,phase,pd,play,last=0,sound=false,ctx; let autoPitchAt=0; let swingAt=-10000, pitchAt=-10000, celebrationAt=-10000, celebrationText='';
 const leftBatters=['Yulieski Remón','Guillermo Avilés']; // Manos conocidas; las demás se mantienen como estaban.
 function handed(){return half===0?(order[0]%2===0?'R':'L'):(leftBatters.some(n=>batter().startsWith(n))?'L':'R')}
@@ -714,8 +714,17 @@ function paintFieldV25(ctx){
   ctx.fillStyle=color;ctx.fillRect(x,29,86,9);ctx.fillStyle='#fff';ctx.font='bold 6px system-ui';ctx.fillText(label,x+43,36);
  }
  ctx.fillStyle='#e5bd5a';ctx.fillRect(0,46,600,4);
- // Tierra dentro del cuadro original, con bordes y granulado.
- diamond();ctx.fillStyle='#795033';ctx.fill();ctx.save();diamond();ctx.clip();
+ // Medialuna V42.5: tierra continua, sin diagonales hacia segunda.
+ const infield=()=>{
+  ctx.beginPath();
+  ctx.moveTo(120,320);
+  ctx.arc(300,320,180,Math.PI,2*Math.PI);
+  ctx.lineTo(480,320);
+  ctx.lineTo(300,520);
+  ctx.closePath();
+ };
+ infield();ctx.fillStyle='#795033';ctx.fill();
+ ctx.save();infield();ctx.clip();
  const dirt=ctx.createLinearGradient(120,120,480,520);
  dirt.addColorStop(0,'#d1a174');dirt.addColorStop(.48,'#b98759');dirt.addColorStop(1,'#986541');
  ctx.fillStyle=dirt;ctx.fillRect(120,120,360,400);
@@ -725,20 +734,16 @@ function paintFieldV25(ctx){
   ctx.fillRect(x,y,.6+rnd()*1.6,.6+rnd()*1.8);
  }
  ctx.restore();
- diamond();ctx.strokeStyle='#75492e';ctx.lineWidth=2;ctx.stroke();
- // V42.3: arco de tierra exterior del cuadro, manteniendo las bases.
- ctx.save();ctx.beginPath();ctx.moveTo(120,320);
- ctx.quadraticCurveTo(300,-120,480,320);
- ctx.lineTo(300,520);ctx.closePath();
- ctx.strokeStyle='#bc8a5b';ctx.lineWidth=16;ctx.lineJoin='round';ctx.stroke();
- ctx.restore();
+ // Borde curvo únicamente; no dibujar líneas interiores.
+ ctx.save();ctx.beginPath();ctx.arc(300,320,180,Math.PI,2*Math.PI);
+ ctx.strokeStyle='#bc8a5b';ctx.lineWidth=5;ctx.stroke();ctx.restore();
  // Montículo con sombra y goma.
  ellipse(303,345,29,15,'#14291b75');ellipse(300,340,26,13,'#b98558');
  ellipse(300,337,22,10,'#c99a68');
  ctx.fillStyle='#f1eee1';ctx.fillRect(291,336,18,3);
  // Líneas de cal en las mismas coordenadas de la versión anterior.
  ctx.strokeStyle='#f9f4df';ctx.lineWidth=4;ctx.lineJoin='round';
- ctx.beginPath();ctx.moveTo(300,520);ctx.lineTo(480,320);ctx.lineTo(300,120);ctx.lineTo(120,320);ctx.closePath();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(120,320);ctx.lineTo(300,520);ctx.lineTo(480,320);ctx.stroke();
  ctx.strokeStyle='#ffffff35';ctx.lineWidth=1;ctx.stroke();
  // Bases con sombra, lateral y cara superior; misma posición y tamaño.
  B.slice(0,4).forEach((b,i)=>{
